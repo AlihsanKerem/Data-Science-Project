@@ -7,3 +7,7 @@ ipykernel
 missingno
 imbalanced-learn
 sdv
+optuna
+lightgbm
+xgboost
+catboost

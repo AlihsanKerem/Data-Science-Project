@@ -28,8 +28,8 @@ raw_scatter = df[["Age", "Annual_Income"]].copy()
 
 df["Credit_History_Age"] = df["Credit_History_Age"].apply(convert)
 
-# Drop identifier / PII columns
-df = df.drop(columns=["SSN", "ID", "Name", "Customer_ID"])
+# Drop identifier / PII columns (keep Customer_ID for group-aware train/test split)
+df = df.drop(columns=["SSN", "ID", "Name"])
 
 # Replace corrupted categorical placeholders with NaN
 str_columns = [
@@ -62,7 +62,7 @@ for col in ["Annual_Income", "Total_EMI_per_month", "Amount_invested_monthly", "
 plot_missingness_overview(df, prefix="cleaned")
 plot_outlier_cleaning_scatter(raw_scatter, df)
 
-# df.to_csv("archive/cleaned_data.csv", index=False)
+df.to_csv("archive/cleaned_data.csv", index=False)
 df.info()
 print("--------------------------------")
 print(df.describe())

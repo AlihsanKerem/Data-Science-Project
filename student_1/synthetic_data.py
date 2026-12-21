@@ -40,11 +40,11 @@ ctgan.fit({"train": train_sample})
 synth_ctgan = ctgan.sample(num_rows=20000)["train"]
 
 # Save synthetic datasets to avoid re-training
-# synth_ctgan.to_csv("archive/synth_ctgan.csv", index=False)
+synth_ctgan.to_csv("archive/synth_ctgan.csv", index=False)
 
 smote_df = X_smote_full.copy()
 smote_df["Credit_Score"] = y_smote_full.values
-# smote_df.to_csv("archive/synth_smote_full.csv", index=False)
+smote_df.to_csv("archive/synth_smote_full.csv", index=False)
 
 print("CTGAN synthetic shape:", synth_ctgan.shape)
 print("CTGAN class distribution:\n", synth_ctgan["Credit_Score"].value_counts())

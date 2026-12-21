@@ -60,13 +60,15 @@ for name, X_tr, y_tr in experiments:
     ml_f1.append(f1)
 
 # Plot 1: ML Utility comparison (TRTR vs. SMOTE vs. TSTR)
+y_min = max(0.0, round(min(ml_acc + ml_f1) - 0.08, 2))
+y_max = min(1.0, round(max(ml_acc + ml_f1) + 0.08, 2))
 plot_model_score_comparison(
     ml_labels,
     ml_acc,
     ml_f1,
     title="Synthetic Data ML Utility (TRTR vs. TSTR)",
     save_path="figures/synth_ml_utility.png",
-    ylim=(0.50, 0.88),
+    ylim=(y_min, y_max),
 )
 
 # Plot 2: Real vs. Synthetic Feature Distributions (KDE)

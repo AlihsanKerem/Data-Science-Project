@@ -1,5 +1,5 @@
 import pandas as pd
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import GroupShuffleSplit
 from sklearn.impute import SimpleImputer
 from sklearn.experimental import enable_iterative_imputer
 from sklearn.impute import IterativeImputer
@@ -13,11 +13,16 @@ df = pd.read_csv("archive/cleaned_data.csv")
 
 X = df.drop(columns=["Credit_Score"])
 y = df["Credit_Score"]
+groups = X.pop("Customer_ID")  # Not a feature; used only for group-aware split
 
-# Stratified 80/20 train/test split before imputation to prevent data leakage
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=42, stratify=y
-)
+# Group 80/20 train/test split before imputation: all 8 monthly rows of a customer stay in the same split
+gss = GroupShuffleSplit(n_splits=1, test_size=0.2, random_state=42)
+train_idx, test_idx = next(gss.split(X, y, groups))
+X_train = X.iloc[train_idx].reset_index(drop=True)
+X_test = X.iloc[test_idx].reset_index(drop=True)
+y_train = y.iloc[train_idx].reset_index(drop=True)
+y_test = y.iloc[test_idx].reset_index(drop=True)
+groups.iloc[train_idx].reset_index(drop=True).to_csv("archive/groups_train.csv", index=False)
 
 num_cols = X_train.select_dtypes(include=["number"]).columns
 cat_cols = X_train.select_dtypes(exclude=["number"]).columns
@@ -99,10 +104,10 @@ plot_model_score_comparison(
     mvi_f1,
     title="MVI Methods Comparison (Random Forest)",
     save_path="figures/mvi_comparison.png",
-    ylim=(0.70, 0.85),
+    ylim=(0.55, 0.75),
 )
 
-# X_train_knn.to_csv("archive/X_train_knn.csv", index=False)
-# X_test_knn.to_csv("archive/X_test_knn.csv", index=False) 
-# y_train.to_csv("archive/y_train.csv", index=False)
-# y_test.to_csv("archive/y_test.csv", index=False)
+X_train_knn.to_csv("archive/X_train_knn.csv", index=False)
+X_test_knn.to_csv("archive/X_test_knn.csv", index=False)
+y_train.to_csv("archive/y_train.csv", index=False)
+y_test.to_csv("archive/y_test.csv", index=False)
