@@ -3,8 +3,11 @@ import numpy as np
 from scipy.stats import ks_2samp, wasserstein_distance
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import accuracy_score, f1_score
-import matplotlib.pyplot as plt
-import seaborn as sns
+from plot_utils import (
+    plot_model_score_comparison,
+    plot_synthetic_kde_comparison,
+    plot_correlation_diff_heatmaps,
+)
 
 X_real = pd.read_csv("archive/X_train_processed.csv")
 smote_full = pd.read_csv("archive/synth_smote_full.csv")
@@ -38,9 +41,11 @@ y_test = pd.read_csv("archive/y_test.csv")["Credit_Score"]
 
 experiments = [
     ("TRTR (Real)", X_real, y_real),
-    ("TSTR (CTGAN)", X_ctgan, ctgan_df["Credit_Score"]),
     ("SMOTE (Balanced)", smote_full.drop(columns=["Credit_Score"]), smote_full["Credit_Score"]),
+    ("TSTR (CTGAN)", X_ctgan, ctgan_df["Credit_Score"]),
 ]
+
+ml_labels, ml_acc, ml_f1 = [], [], []
 
 print("\n--- ML Utility Test (TRTR vs TSTR) ---")
 for name, X_tr, y_tr in experiments:
@@ -50,38 +55,28 @@ for name, X_tr, y_tr in experiments:
     acc = accuracy_score(y_test, preds)
     f1 = f1_score(y_test, preds, average="macro")
     print(f"{name:22s} | Accuracy: {acc:.4f} | F1-Macro: {f1:.4f}")
+    ml_labels.append(name)
+    ml_acc.append(acc)
+    ml_f1.append(f1)
 
-# Mandatory Plot 2: Real vs. Synthetic Feature Distributions (KDE)
+# Plot 1: ML Utility comparison (TRTR vs. SMOTE vs. TSTR)
+plot_model_score_comparison(
+    ml_labels,
+    ml_acc,
+    ml_f1,
+    title="Synthetic Data ML Utility (TRTR vs. TSTR)",
+    save_path="figures/synth_ml_utility.png",
+    ylim=(0.50, 0.88),
+)
+
+# Plot 2: Real vs. Synthetic Feature Distributions (KDE)
 top_features = ["Annual_Income", "Outstanding_Debt", "Interest_Rate", "Credit_History_Age"]
+plot_synthetic_kde_comparison(X_real, X_smote_only, X_ctgan, top_features)
 
-fig, axes = plt.subplots(2, 2, figsize=(12, 8))
-for ax, col in zip(axes.ravel(), top_features):
-    sns.kdeplot(X_real[col], ax=ax, label="Real", linewidth=2)
-    sns.kdeplot(X_smote_only[col], ax=ax, label="SMOTE", linestyle="--")
-    sns.kdeplot(X_ctgan[col], ax=ax, label="CTGAN", linestyle=":")
-    ax.set_title(f"{col} Distribution")
-    ax.legend()
-
-plt.tight_layout()
-plt.savefig("figures/synth_kde_comparison.png", dpi=150, bbox_inches="tight")
-plt.close()
-print("Saved KDE plot: figures/synth_kde_comparison.png")
-
-# Mandatory Plot 3: Correlation Difference Matrix (|Corr_Real - Corr_Synthetic|)
+# Plot 3: Correlation Difference Matrix (|Corr_Real - Corr_Synthetic|)
 corr_real = X_real[num_cols].corr()
 corr_smote_diff = (corr_real - X_smote_only[num_cols].corr()).abs()
 corr_ctgan_diff = (corr_real - X_ctgan[num_cols].corr()).abs()
 
 print(f"Mean Correlation Diff | SMOTE: {corr_smote_diff.values.mean():.4f} | CTGAN: {corr_ctgan_diff.values.mean():.4f}")
-
-fig, axes = plt.subplots(1, 2, figsize=(16, 6))
-sns.heatmap(corr_smote_diff, ax=axes[0], cmap="Reds", vmin=0, vmax=0.3)
-axes[0].set_title("|Corr_Real - Corr_SMOTE|")
-
-sns.heatmap(corr_ctgan_diff, ax=axes[1], cmap="Reds", vmin=0, vmax=0.3)
-axes[1].set_title("|Corr_Real - Corr_CTGAN|")
-
-plt.tight_layout()
-plt.savefig("figures/synth_corr_diff.png", dpi=150, bbox_inches="tight")
-plt.close()
-print("Saved correlation difference plot: figures/synth_corr_diff.png")
+plot_correlation_diff_heatmaps(corr_smote_diff, corr_ctgan_diff)

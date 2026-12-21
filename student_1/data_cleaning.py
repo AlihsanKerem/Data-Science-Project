@@ -1,7 +1,6 @@
 import pandas as pd
 import numpy as np
-import missingno as msno
-import matplotlib.pyplot as plt
+from plot_utils import plot_missingness_overview, plot_outlier_cleaning_scatter
 
 def convert(value):
     if pd.isna(value):
@@ -13,15 +12,7 @@ def convert(value):
 df = pd.read_csv("archive/train.csv", low_memory=False)
 
 # Plot raw missingness before cleaning
-msno.bar(df)
-plt.savefig("figures/raw_bar.png", dpi=150, bbox_inches="tight")
-plt.close()
-msno.matrix(df)
-plt.savefig("figures/raw_matrix.png", dpi=150, bbox_inches="tight")
-plt.close()
-msno.heatmap(df)
-plt.savefig("figures/raw_heatmap.png", dpi=150, bbox_inches="tight")
-plt.close()
+plot_missingness_overview(df, prefix="raw")
 
 # Strip underscores and convert numeric-like string columns
 numerical_columns = [
@@ -31,6 +22,9 @@ numerical_columns = [
 for column in numerical_columns:
     df[column] = df[column].astype(str).str.replace("_", "", regex=False)
     df[column] = pd.to_numeric(df[column], errors="coerce")
+
+# Snapshot numeric Age and Annual_Income before outlier removal
+raw_scatter = df[["Age", "Annual_Income"]].copy()
 
 df["Credit_History_Age"] = df["Credit_History_Age"].apply(convert)
 
@@ -64,15 +58,11 @@ for col in ["Annual_Income", "Total_EMI_per_month", "Amount_invested_monthly", "
     upper_bound = Q3 + 3 * IQR
     df.loc[df[col] > upper_bound, col] = np.nan
 
-# Plot cleaned missingness
-msno.bar(df)
-plt.savefig("figures/cleaned_bar.png", dpi=150, bbox_inches="tight")
-plt.close()
-msno.matrix(df)
-plt.savefig("figures/cleaned_matrix.png", dpi=150, bbox_inches="tight")
-plt.close()
-msno.heatmap(df)
-plt.savefig("figures/cleaned_heatmap.png", dpi=150, bbox_inches="tight")
-plt.close()
+# Plot cleaned missingness and before/after outlier scatter
+plot_missingness_overview(df, prefix="cleaned")
+plot_outlier_cleaning_scatter(raw_scatter, df)
 
-df.to_csv("archive/cleaned_data.csv", index=False)
+# df.to_csv("archive/cleaned_data.csv", index=False)
+df.info()
+print("--------------------------------")
+print(df.describe())

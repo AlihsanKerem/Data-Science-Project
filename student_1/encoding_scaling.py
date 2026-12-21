@@ -81,8 +81,8 @@ print("Post-scaling Train medians (expected ~0.0):")
 print(X_train[num_cols].median().round(2))
 
 # Save processed datasets for modeling and synthetic data generation
-X_train.to_csv("archive/X_train_processed.csv", index=False)
-X_test.to_csv("archive/X_test_processed.csv", index=False)
+# X_train.to_csv("archive/X_train_processed.csv", index=False)
+# X_test.to_csv("archive/X_test_processed.csv", index=False)
 print("Processed datasets saved! Final shape:", X_train.shape, X_test.shape)
 
 # Comparison: Unscaled vs StandardScaler vs RobustScaler on Annual_Income

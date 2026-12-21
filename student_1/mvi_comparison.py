@@ -7,6 +7,7 @@ from sklearn.impute import KNNImputer
 from sklearn.preprocessing import RobustScaler
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import accuracy_score, f1_score
+from plot_utils import plot_model_score_comparison
 
 df = pd.read_csv("archive/cleaned_data.csv")
 
@@ -78,6 +79,8 @@ datasets = {
     "KNN": (X_train_knn[num_cols], X_test_knn[num_cols]),
 }
 
+mvi_labels, mvi_acc, mvi_f1 = [], [], []
+
 for name, (X_tr, X_te) in datasets.items():
     clf = RandomForestClassifier(n_estimators=100, random_state=42, n_jobs=-1)
     clf.fit(X_tr, y_train)
@@ -85,8 +88,21 @@ for name, (X_tr, X_te) in datasets.items():
     acc = accuracy_score(y_test, preds)
     f1 = f1_score(y_test, preds, average="macro")
     print(f"{name:18s} | Accuracy: {acc:.4f} | F1-Macro: {f1:.4f}")
+    mvi_labels.append(name)
+    mvi_acc.append(acc)
+    mvi_f1.append(f1)
 
-X_train_knn.to_csv("archive/X_train_knn.csv", index=False)
-X_test_knn.to_csv("archive/X_test_knn.csv", index=False)
-y_train.to_csv("archive/y_train.csv", index=False)
-y_test.to_csv("archive/y_test.csv", index=False)
+# Plot MVI comparison scores
+plot_model_score_comparison(
+    mvi_labels,
+    mvi_acc,
+    mvi_f1,
+    title="MVI Methods Comparison (Random Forest)",
+    save_path="figures/mvi_comparison.png",
+    ylim=(0.70, 0.85),
+)
+
+# X_train_knn.to_csv("archive/X_train_knn.csv", index=False)
+# X_test_knn.to_csv("archive/X_test_knn.csv", index=False) 
+# y_train.to_csv("archive/y_train.csv", index=False)
+# y_test.to_csv("archive/y_test.csv", index=False)
